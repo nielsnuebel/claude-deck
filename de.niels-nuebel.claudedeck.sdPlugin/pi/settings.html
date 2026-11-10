@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<title>Claude Deck</title>
+<style>
+	body { margin: 0; padding: 10px 12px; background: #2d2d2d; color: #d8d8d8; font: 13px -apple-system, "Helvetica Neue", Arial, sans-serif; }
+	label { display: block; margin: 10px 0 4px; color: #9a9a9a; font-size: 12px; }
+	select, input { width: 100%; box-sizing: border-box; padding: 6px 8px; background: #3d3d3d; color: #e6e6e6; border: 1px solid #4a4a4a; border-radius: 4px; font: inherit; }
+	.hint { margin-top: 10px; color: #8a8a8a; font-size: 11px; line-height: 1.45; }
+	.hidden { display: none; }
+</style>
+</head>
+<body>
+	<div id="model" class="hidden">
+		<label for="modelSel">Modell</label>
+		<select id="modelSel">
+			<option value="opus">Opus</option>
+			<option value="sonnet">Sonnet</option>
+			<option value="haiku">Haiku</option>
+			<option value="fable">Fable</option>
+			<option value="opusplan">Opus Plan (Opus planen, Sonnet umsetzen)</option>
+			<option value="default">Standard</option>
+			<option value="custom">Eigene Modell-ID …</option>
+		</select>
+		<div id="customWrap" class="hidden">
+			<label for="customId">Modell-ID (wird als /model &lt;ID&gt; gesendet)</label>
+			<input id="customId" placeholder="z. B. claude-opus-5-5" />
+		</div>
+		<label for="label">Beschriftung (optional)</label>
+		<input id="label" placeholder="automatisch" />
+		<div class="hint">Drücken tippt <b>/model …</b> in den vorderen iTerm-Tab – nur wenn die Claude-Session bereit ist und die Eingabezeile leer ist.</div>
+	</div>
+	<div id="mode" class="hidden">
+		<label for="modeSel">Modus</label>
+		<select id="modeSel">
+			<option value="default">Normal</option>
+			<option value="acceptEdits">Edits (Änderungen automatisch annehmen)</option>
+			<option value="plan">Plan</option>
+			<option value="auto">Auto (nur langer Druck)</option>
+			<option value="bypassPermissions">Bypass (nur langer Druck)</option>
+		</select>
+		<div class="hint">Schaltet per Shift+Tab im vorderen iTerm-Tab um und prüft die Anzeige unten im Terminal. Nur wenn die Session bereit ist. Ist ein Modus in Claude Code nicht freigeschaltet, gibt es ein Warndreieck.</div>
+	</div>
+<script>
+	let ws, ctx, settings = {};
+	const $ = (id) => document.getElementById(id);
+	function save() {
+		if (!ws) return;
+		ws.send(JSON.stringify({ event: "setSettings", context: ctx, payload: settings }));
+	}
+	// Von Stream Deck aufgerufen.
+	function connectElgatoStreamDeckSocket(port, uuid, registerEvent, info, actionInfo) {
+		ctx = uuid;
+		const action = JSON.parse(actionInfo);
+		settings = action.payload.settings || {};
+		const kind = action.action.endsWith(".model") ? "model" : "mode";
+		$(kind).classList.remove("hidden");
+
+		if (kind === "model") {
+			const presets = ["opus", "sonnet", "haiku", "fable", "opusplan", "default"];
+			const m = settings.model || "opus";
+			$("modelSel").value = presets.includes(m) ? m : "custom";
+			$("customId").value = presets.includes(m) ? "" : m;
+			$("customWrap").classList.toggle("hidden", $("modelSel").value !== "custom");
+			$("label").value = settings.label || "";
+			$("modelSel").onchange = () => {
+				const v = $("modelSel").value;
+				$("customWrap").classList.toggle("hidden", v !== "custom");
+				settings.model = v === "custom" ? $("customId").value.trim() || "opus" : v;
+				save();
+			};
+			$("customId").oninput = () => { settings.model = $("customId").value.trim() || "opus"; save(); };
+			$("label").oninput = () => { settings.label = $("label").value; save(); };
+		} else {
+			$("modeSel").value = settings.mode || "plan";
+			$("modeSel").onchange = () => { settings.mode = $("modeSel").value; save(); };
+		}
+
+		ws = new WebSocket("ws://127.0.0.1:" + port);
+		ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid }));
+	}
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "name": "claude-deck",
+  "version": "0.4.1",
+  "description": "Stream Deck plugin: Claude Code session status per iTerm tab + usage limits",
+  "author": "Niels Nübel (https://niels-nuebel.de)",
+  "license": "MIT",
+  "homepage": "https://github.com/nielsnuebel/claude-deck#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nielsnuebel/claude-deck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nielsnuebel/claude-deck/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc && node build.mjs",
+    "watch": "node build.mjs --watch",
+    "validate": "streamdeck validate de.niels-nuebel.claudedeck.sdPlugin",
+    "pack": "streamdeck pack de.niels-nuebel.claudedeck.sdPlugin -o dist -f",
+    "setup": "./install.sh"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "type": "module"
+}

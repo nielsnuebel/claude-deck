@@ -1,0 +1,37 @@
+# Abhängigkeiten
+node_modules/
+
+# Build-Ergebnisse (erzeugen mit: npm ci && npm run build)
+*.sdPlugin/bin/
+dist/
+*.streamDeckPlugin
+*.tsbuildinfo
+
+# Laufzeit / Logs
+*.sdPlugin/logs/
+*.log
+npm-debug.log*
+
+# Lokale Umgebung & Secrets
+.env
+.env.*
+!.env.example
+.credentials.json
+*.pem
+*.key
+
+# Archive
+*.tgz
+*.tar.gz
+*.zip
+
+# Editor / Betriebssystem
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Claude Code – persönliche Einstellungen
+.claude/settings.local.json
+CLAUDE.local.md

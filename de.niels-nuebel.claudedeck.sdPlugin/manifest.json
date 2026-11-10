@@ -1,0 +1,166 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"UUID": "de.niels-nuebel.claudedeck",
+	"Name": "Claude Deck",
+	"Version": "0.4.1.0",
+	"Author": "Niels Nübel",
+	"URL": "https://github.com/nielsnuebel/claude-deck",
+	"Description": "Status jeder Claude-Code-Session (iTerm-Tab) als Taste – idle, working, waiting – plus Usage-Limits.",
+	"Icon": "imgs/plugin/icon",
+	"Category": "Claude Deck",
+	"CategoryIcon": "imgs/plugin/category",
+	"CodePath": "bin/plugin.js",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		}
+	],
+	"Nodejs": {
+		"Version": "20"
+	},
+	"Actions": [
+		{
+			"UUID": "de.niels-nuebel.claudedeck.session",
+			"Name": "Claude Session",
+			"Tooltip": "Zeigt eine Claude-Code-Session (in iTerm-Tab-Reihenfolge). Mehrfach platzieren – jede Taste nimmt die nächste Session. Drücken springt zum Tab.",
+			"Icon": "imgs/actions/session",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/session-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"UUID": "de.niels-nuebel.claudedeck.answer",
+			"Name": "Claude Antwort",
+			"Tooltip": "Zeigt die Auswahl-Optionen der wartenden Claude-Session (1, 2, 3 …). Mehrfach in eine Reihe legen – Taste 1 = Option 1. Drücken wählt die Option direkt im Tab; „nicht mehr fragen“-Optionen nur per langem Druck; Freitext-Optionen öffnen den Tab.",
+			"Icon": "imgs/actions/answer",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/answer-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"UUID": "de.niels-nuebel.claudedeck.focus",
+			"Name": "Claude Aktiver Tab",
+			"Tooltip": "Zeigt Projekt, Modell und Modus der Claude-Session im vorderen iTerm-Tab.",
+			"Icon": "imgs/actions/focus",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/focus-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"UUID": "de.niels-nuebel.claudedeck.model",
+			"Name": "Claude Modell",
+			"Tooltip": "Wechselt das Modell der Claude-Session im vorderen iTerm-Tab (/model …). Modell pro Taste wählbar.",
+			"Icon": "imgs/actions/model",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/model-key",
+					"ShowTitle": false
+				}
+			],
+			"PropertyInspectorPath": "pi/settings.html"
+		},
+		{
+			"UUID": "de.niels-nuebel.claudedeck.mode",
+			"Name": "Claude Modus",
+			"Tooltip": "Schaltet den Modus (Normal, Edits, Plan, Auto, Bypass) der Claude-Session im vorderen iTerm-Tab um. Modus pro Taste wählbar.",
+			"Icon": "imgs/actions/mode",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/mode-key",
+					"ShowTitle": false
+				}
+			],
+			"PropertyInspectorPath": "pi/settings.html"
+		},
+		{
+			"UUID": "de.niels-nuebel.claudedeck.effort",
+			"Name": "Claude Effort",
+			"Tooltip": "Effort der Claude-Session im vorderen iTerm-Tab. Kurz drücken blättert durch low · medium · high · xhigh · max · auto, lang drücken setzt die gewählte Stufe (/effort …).",
+			"Icon": "imgs/actions/effort",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/effort-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"UUID": "de.niels-nuebel.claudedeck.overview",
+			"Name": "Claude Übersicht",
+			"Tooltip": "Anzahl wartender / arbeitender / bereiter Sessions. Drücken springt zur Session, die dich braucht.",
+			"Icon": "imgs/actions/overview",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/overview-key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"UUID": "de.niels-nuebel.claudedeck.usage",
+			"Name": "Claude Usage",
+			"Tooltip": "5-Stunden- und 7-Tage-Limit. Drücken wechselt zwischen Countdown und Reset-Uhrzeit.",
+			"Icon": "imgs/actions/usage",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/usage-key",
+					"ShowTitle": false
+				}
+			]
+		}
+	]
+}
