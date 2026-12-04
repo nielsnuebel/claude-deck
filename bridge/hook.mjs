@@ -62,6 +62,8 @@ function main() {
 	}
 	const id = String(ev.session_id || "").replace(/[^A-Za-z0-9._-]/g, "");
 	if (!id) return;
+	// Headless Agent-SDK sessions (e.g. PhpStorm/Zed via claude-agent-acp) have no terminal to jump to – ignore them.
+	if (String(process.env.CLAUDE_CODE_ENTRYPOINT || "").startsWith("sdk")) return;
 
 	fs.mkdirSync(SESS, { recursive: true });
 	const file = path.join(SESS, `${id}.json`);
