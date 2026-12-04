@@ -1,11 +1,12 @@
-import streamDeck, { action, type KeyAction, type KeyDownEvent, type DidReceiveSettingsEvent, type KeyUpEvent, SingletonAction, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
-import type { JsonObject } from "@elgato/utils";
+import streamDeck, { action, type KeyAction, type KeyDownEvent, type DidReceiveSettingsEvent, type KeyUpEvent, type SendToPluginEvent, SingletonAction, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
+import type { JsonObject, JsonValue } from "@elgato/utils";
 
 import { focusedTab, focusSession, KEY_DOWN, KEY_ENTER, KEY_SHIFT_TAB, KEY_UP, lastTypeError, readSessionTail, refreshFocusedTab, sendKeys, tabPositions } from "./iterm";
 import { EFFORT_LEVELS, type EffortLevel, effortFromScreen, isEffort, rememberEffort, storedEffort } from "./effort";
 import { detectMode, MODE_LABELS, normalizeMode, type PermissionMode, promptInput, RISKY_MODES } from "./screen";
 import { type Menu, parseMenu } from "./menu";
-import { renderAnswer, renderEffortKey, renderEmpty, renderFocus, renderModeKey, renderModelKey, renderOverview, renderSession, renderUsage, toDataUrl, USAGE_MODES, type UsageRow, type UsageView } from "./render";
+import { renderAnswer, renderEffortKey, renderEmpty, renderFocus, renderModeKey, renderModelKey, renderOverview, renderSession, renderSoundKey, renderUsage, toDataUrl, USAGE_MODES, type UsageRow, type UsageView } from "./render";
+import { applySoundSettings, checkSounds, lastSound, playSound, SOUND_OFF, soundFor, soundSettings, soundSettingsLoaded, type SoundSettings } from "./sound";
 import { loadSessions, loadUsage, type Session, type Window } from "./state";
 import { getApiStatus, getApiUsage, pollApiUsage, type ApiWindow } from "./usage-api";
 
@@ -624,6 +625,81 @@ class EffortKey extends SingletonAction {
 	}
 }
 
+// ---------- Ton ----------
+
+const SOUND_FLASH_MS = 1200;
+
+async function saveSoundSettings(s: SoundSettings): Promise<void> {
+	applySoundSettings(s);
+	tick();
+	await streamDeck.settings.setGlobalSettings(s);
+}
+
+/** Erste Ton-Taste überhaupt: Ton einschalten. Ein bewusst gewähltes „aus“ bleibt unangetastet. */
+function initSoundOnFirstUse(): void {
+	if (!soundSettingsLoaded() || soundSettings().soundOn !== undefined) return;
+	streamDeck.logger.info("sound-key: first use → sound on");
+	void saveSoundSettings({ ...soundSettings(), soundOn: true });
+}
+
+/** Nutzer sieht die Session gerade (iTerm vorne, ihr Tab aktiv) → dafür kein Ton. */
+function isWatched(s: Session): boolean {
+	const f = focusedTab();
+	return !!f && f.front && !!s.itermUuid && f.uuid === s.itermUuid;
+}
+
+/** Ton: kurz drücken schaltet an/aus, lang drücken spielt einen Testton. Töne wählt man in den Tasten-Einstellungen. */
+@action({ UUID: "de.niels-nuebel.claudedeck.sound" })
+class SoundKey extends SingletonAction {
+	private downAt = new Map<string, number>();
+
+	override onWillAppear(ev: WillAppearEvent): void {
+		imageCache.delete(ev.action.id);
+		initSoundOnFirstUse();
+		tick();
+	}
+
+	override onWillDisappear(ev: WillDisappearEvent): void {
+		this.downAt.delete(ev.action.id);
+		imageCache.delete(ev.action.id);
+	}
+
+	override onKeyDown(ev: KeyDownEvent): void {
+		this.downAt.set(ev.action.id, Date.now());
+	}
+
+	override async onKeyUp(ev: KeyUpEvent): Promise<void> {
+		const held = Date.now() - (this.downAt.get(ev.action.id) ?? Date.now());
+		this.downAt.delete(ev.action.id);
+		if (!soundSettingsLoaded()) return void (await ev.action.showAlert());
+
+		if (held >= LONG_PRESS_MS) {
+			const name = [soundFor("waiting"), soundFor("done")].find((n) => n !== SOUND_OFF);
+			if (!name || !playSound(name)) await ev.action.showAlert();
+			tick();
+			return;
+		}
+		const on = !soundSettings().soundOn;
+		streamDeck.logger.info(`sound-key: sound ${on ? "on" : "off"}`);
+		await saveSoundSettings({ ...soundSettings(), soundOn: on });
+	}
+
+	/** Vorschau aus den Tasten-Einstellungen: { preview: "Glass" }. */
+	override onSendToPlugin(ev: SendToPluginEvent<JsonValue, JsonObject>): void {
+		const p = ev.payload;
+		if (p && typeof p === "object" && !Array.isArray(p) && typeof p.preview === "string") {
+			playSound(p.preview);
+			tick();
+		}
+	}
+
+	render(now: number): void {
+		const flash = now - lastSound.at < SOUND_FLASH_MS ? lastSound.event : null;
+		const svgText = renderSoundKey({ on: !!soundSettings().soundOn, flash, waiting: soundFor("waiting"), done: soundFor("done") });
+		for (const a of sortedKeys(this)) void paint(a, svgText);
+	}
+}
+
 const apiLog = (level: "info" | "warn", msg: string): void => void streamDeck.logger[level](msg);
 const toWindow = (w?: ApiWindow | null): Window | undefined =>
 	w && typeof w.utilization === "number" ? { used_percentage: w.utilization, resets_at: w.resets_at ?? undefined } : undefined;
@@ -677,6 +753,7 @@ const focusKey = new FocusKey();
 const modelKey = new ModelKey();
 const modeKey = new ModeKey();
 const effortKey = new EffortKey();
+const soundKey = new SoundKey();
 
 let blink = false;
 function tick(): void {
@@ -684,6 +761,11 @@ function tick(): void {
 		const now = Date.now();
 		const slots = orderedSessions(now);
 		lastSlots = slots;
+		const played = checkSounds(
+			slots.map((s) => s.session),
+			isWatched,
+		);
+		if (played) streamDeck.logger.info(`sound: ${played} → ${soundFor(played)}`);
 		sessionKey.render(slots, now, blink);
 		overviewKey.render(slots, blink);
 		usageKey.render(now);
@@ -693,6 +775,7 @@ function tick(): void {
 		modelKey.render();
 		modeKey.render();
 		effortKey.render();
+		soundKey.render(now);
 	} catch (e) {
 		streamDeck.logger.error(`tick failed: ${(e as Error).message}`);
 	}
@@ -707,8 +790,14 @@ streamDeck.actions.registerAction(focusKey);
 streamDeck.actions.registerAction(modelKey);
 streamDeck.actions.registerAction(modeKey);
 streamDeck.actions.registerAction(effortKey);
+streamDeck.actions.registerAction(soundKey);
 
-streamDeck.logger.info("Claude Deck 0.4.1 started");
+streamDeck.settings.onDidReceiveGlobalSettings<SoundSettings>((ev) => {
+	applySoundSettings(ev.settings);
+	tick();
+});
+
+streamDeck.logger.info("Claude Deck 0.5.0 started");
 pollApiUsage(apiLog, true);
 
 setInterval(() => {
@@ -716,4 +805,11 @@ setInterval(() => {
 	tick();
 }, TICK_MS);
 
-void streamDeck.connect();
+streamDeck
+	.connect()
+	.then(async () => {
+		applySoundSettings(await streamDeck.settings.getGlobalSettings<SoundSettings>());
+		if ([...soundKey.actions].length > 0) initSoundOnFirstUse();
+		tick();
+	})
+	.catch((e) => streamDeck.logger.warn(`global settings: ${(e as Error).message}`));

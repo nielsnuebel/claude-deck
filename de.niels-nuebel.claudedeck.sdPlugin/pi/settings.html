@@ -42,22 +42,57 @@
 		</select>
 		<div class="hint">Schaltet per Shift+Tab im vorderen iTerm-Tab um und prüft die Anzeige unten im Terminal. Nur wenn die Session bereit ist. Ist ein Modus in Claude Code nicht freigeschaltet, gibt es ein Warndreieck.</div>
 	</div>
+	<div id="sound" class="hidden">
+		<label for="soundWaiting">Ton, wenn eine Session wartet (Rückfrage, Freigabe)</label>
+		<select id="soundWaiting"></select>
+		<label for="soundDone">Ton, wenn eine Session fertig ist</label>
+		<select id="soundDone"></select>
+		<div class="hint">Drücken schaltet den Ton an oder aus, lang drücken spielt einen Testton. Kein Ton für die Session, die du gerade im vorderen iTerm-Tab vor dir hast. Die Auswahl gilt für alle Ton-Tasten.</div>
+	</div>
 <script>
 	let ws, ctx, settings = {};
 	const $ = (id) => document.getElementById(id);
+	const send = (msg) => ws && ws.readyState === 1 && ws.send(JSON.stringify(msg));
 	function save() {
-		if (!ws) return;
-		ws.send(JSON.stringify({ event: "setSettings", context: ctx, payload: settings }));
+		send({ event: "setSettings", context: ctx, payload: settings });
 	}
+
+	// Ton: globale Einstellungen. Vor dem Speichern frisch holen, damit An/Aus von der Taste nicht überschrieben wird.
+	const SOUNDS = ["Basso", "Blow", "Bottle", "Frog", "Funk", "Glass", "Hero", "Morse", "Ping", "Pop", "Purr", "Sosumi", "Submarine", "Tink"];
+	const SOUND_DEFAULTS = { soundWaiting: "Glass", soundDone: "Tink" };
+	let soundPending = null;
+	function initSound(actionUuid) {
+		for (const id of ["soundWaiting", "soundDone"]) {
+			const sel = $(id);
+			sel.innerHTML = '<option value="off">aus</option>' + SOUNDS.map((s) => `<option value="${s}">${s}</option>`).join("");
+			sel.value = SOUND_DEFAULTS[id];
+			sel.onchange = () => {
+				soundPending = { ...(soundPending || {}), [id]: sel.value };
+				send({ event: "getGlobalSettings", context: ctx });
+				if (sel.value !== "off") send({ event: "sendToPlugin", action: actionUuid, context: ctx, payload: { preview: sel.value } });
+			};
+		}
+	}
+	function onGlobalSettings(global) {
+		if (soundPending) {
+			global = { ...global, ...soundPending };
+			soundPending = null;
+			send({ event: "setGlobalSettings", context: ctx, payload: global });
+		}
+		for (const id of ["soundWaiting", "soundDone"]) $(id).value = global[id] || SOUND_DEFAULTS[id];
+	}
+
 	// Von Stream Deck aufgerufen.
 	function connectElgatoStreamDeckSocket(port, uuid, registerEvent, info, actionInfo) {
 		ctx = uuid;
 		const action = JSON.parse(actionInfo);
 		settings = action.payload.settings || {};
-		const kind = action.action.endsWith(".model") ? "model" : "mode";
+		const kind = action.action.endsWith(".model") ? "model" : action.action.endsWith(".sound") ? "sound" : "mode";
 		$(kind).classList.remove("hidden");
 
-		if (kind === "model") {
+		if (kind === "sound") {
+			initSound(action.action);
+		} else if (kind === "model") {
 			const presets = ["opus", "sonnet", "haiku", "fable", "opusplan", "default"];
 			const m = settings.model || "opus";
 			$("modelSel").value = presets.includes(m) ? m : "custom";
@@ -78,7 +113,14 @@
 		}
 
 		ws = new WebSocket("ws://127.0.0.1:" + port);
-		ws.onopen = () => ws.send(JSON.stringify({ event: registerEvent, uuid }));
+		ws.onopen = () => {
+			ws.send(JSON.stringify({ event: registerEvent, uuid }));
+			if (kind === "sound") send({ event: "getGlobalSettings", context: ctx });
+		};
+		ws.onmessage = (e) => {
+			const msg = JSON.parse(e.data);
+			if (msg.event === "didReceiveGlobalSettings") onGlobalSettings((msg.payload && msg.payload.settings) || {});
+		};
 	}
 </script>
 </body>

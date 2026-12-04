@@ -10,6 +10,7 @@ Stream-Deck-Plugin (XL & Co.): jede laufende Claude-Code-Session als Taste – i
 | **Claude Modell** (pro Modell eine Taste, Auswahl in den Tasten-Einstellungen) | Modellname, grün = aktiv im vorderen Tab | tippt `/model …` – nur wenn die Session bereit und die Eingabe leer ist |
 | **Claude Modus** (pro Modus eine Taste) | Normal · Edits · Plan · Auto · Bypass, gefüllt = aktiv | schaltet per Shift+Tab um und prüft die Fußzeile – nur wenn die Session bereit ist; Auto/Bypass nur per **langem Druck** |
 | **Claude Effort** | gewählte Stufe (low · medium · high · xhigh · max · auto) und die aktive der Session im vorderen Tab | **kurz** blättert durch die Stufen, **lang** setzt die gewählte (`/effort …`) – nur wenn die Session bereit und die Eingabe leer ist; nach 6 s ohne Druck springt die Anzeige zurück auf die aktive Stufe |
+| **Claude Ton** | Lautsprecher: grün = an, grau = aus; leuchtet kurz auf, wenn ein Ton kam | **kurz** schaltet den Ton an/aus, **lang** spielt einen Testton. macOS-Systemton, wenn eine Session wartet (Standard: Glass) oder fertig ist (Standard: Tink), beides in den Tasten-Einstellungen wählbar. Kein Ton für die Session, die du gerade im vorderen iTerm-Tab vor dir hast |
 | **Claude Übersicht** | Anzahl wartet / arbeitet / bereit, blinkt bei „wartet" | springt zur Session, die dich braucht |
 | **Claude Usage** | Sitzung/Woche · Woche je Modell · Woche genutzt (Claude Code/Chats/Cowork) · Extra | blättert durch die 4 Ansichten – jede Usage-Taste merkt sich ihre eigene Ansicht, z. B. 4 Tasten nebeneinander mit je einer Ansicht |
 

@@ -73,6 +73,7 @@ export async function readSessionTail(uuid: string, lines = 60): Promise<string 
 export interface FocusedTab {
 	uuid: string;
 	tail: string;
+	front: boolean; // iTerm ist die vorderste App
 	at: number;
 }
 
@@ -82,7 +83,9 @@ let out = "null";
 if (app.running()) {
   try {
     const s = app.currentWindow().currentSession();
-    out = JSON.stringify({ uuid: sid(s), tail: String(s.contents()).split("\\n").slice(-14).join("\\n") });
+    let front = false;
+    try { front = app.frontmost(); } catch (e) {}
+    out = JSON.stringify({ uuid: sid(s), front, tail: String(s.contents()).split("\\n").slice(-14).join("\\n") });
   } catch (e) { out = "null"; }
 }
 out;`;
@@ -98,8 +101,8 @@ export function focusedTab(): FocusedTab | null {
 		focusLast = Date.now();
 		jxa(FOCUS_JXA)
 			.then((s) => {
-				const v = JSON.parse(s || "null") as { uuid: string; tail: string } | null;
-				focusCache = v?.uuid ? { ...v, at: Date.now() } : null;
+				const v = JSON.parse(s || "null") as { uuid: string; tail: string; front?: boolean } | null;
+				focusCache = v?.uuid ? { ...v, front: v.front === true, at: Date.now() } : null;
 			})
 			.catch(() => {})
 			.finally(() => {

@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"UUID": "de.niels-nuebel.claudedeck",
 	"Name": "Claude Deck",
-	"Version": "0.4.1.0",
+	"Version": "0.5.0.0",
 	"Author": "Niels Nübel",
 	"URL": "https://github.com/nielsnuebel/claude-deck",
 	"Description": "Status jeder Claude-Code-Session (iTerm-Tab) als Taste – idle, working, waiting – plus Usage-Limits.",
@@ -127,6 +127,24 @@
 					"ShowTitle": false
 				}
 			]
+		},
+		{
+			"UUID": "de.niels-nuebel.claudedeck.sound",
+			"Name": "Claude Ton",
+			"Tooltip": "Spielt einen macOS-Systemton, wenn eine Claude-Session wartet oder fertig ist. Drücken schaltet den Ton an/aus, lang drücken spielt einen Testton. Töne in den Tasten-Einstellungen wählbar.",
+			"Icon": "imgs/actions/sound",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/sound-key",
+					"ShowTitle": false
+				}
+			],
+			"PropertyInspectorPath": "pi/settings.html"
 		},
 		{
 			"UUID": "de.niels-nuebel.claudedeck.overview",

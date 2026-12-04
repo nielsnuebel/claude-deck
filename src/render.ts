@@ -348,6 +348,28 @@ export function renderModeKey(mode: string, label: string, opts: { active: boole
 	);
 }
 
+/** Ton-Taste: Lautsprecher grün (an) oder grau durchgestrichen (aus); kurzes Aufleuchten, wenn gerade ein Ton kam. */
+export function renderSoundKey(opts: { on: boolean; flash: "waiting" | "done" | "test" | null; waiting: string; done: string }): string {
+	const color = opts.on ? "#22c55e" : "#71717a";
+	const flashColor = opts.flash === "waiting" ? "#f59e0b" : opts.flash === "done" ? "#22c55e" : opts.flash === "test" ? "#e4e4e7" : null;
+	const name = (n: string): string => (n === "off" ? "–" : n);
+	const speaker = `<path d="M40 60h13l17-15v50L53 80H40z" fill="${color}"/>`;
+	const mark = opts.on
+		? `<path d="M80 61q7 9 0 18M88 53q14 17 0 34" stroke="${color}" stroke-width="5" fill="none" stroke-linecap="round"/>`
+		: `<path d="M82 60l18 20M100 60l-18 20" stroke="${color}" stroke-width="5" stroke-linecap="round"/>`;
+	return svg(
+		(flashColor ? `<rect x="3" y="3" width="138" height="138" rx="10" fill="none" stroke="${flashColor}" stroke-width="6"/>` : "") +
+			`<text x="72" y="30" text-anchor="middle" font-size="13" font-weight="600" fill="#a1a1aa" ${FONT}>Ton</text>` +
+			speaker +
+			mark +
+			`<text x="72" y="116" text-anchor="middle" font-size="18" font-weight="800" fill="${opts.on ? "#ffffff" : "#71717a"}" ${FONT}>${opts.on ? "an" : "aus"}</text>` +
+			(opts.on
+				? `<text x="72" y="134" text-anchor="middle" font-size="11" font-weight="600" fill="#a1a1aa" ${FONT}>${esc(`${name(opts.waiting)} · ${name(opts.done)}`)}</text>`
+				: ""),
+		"#18181b",
+	);
+}
+
 const EFFORT_COLORS: Record<string, string> = {
 	low: "#22c55e",
 	medium: "#84cc16",

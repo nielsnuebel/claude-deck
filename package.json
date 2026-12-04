@@ -1,6 +1,6 @@
 {
   "name": "claude-deck",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Stream Deck plugin: Claude Code session status per iTerm tab + usage limits",
   "author": "Niels Nübel (https://niels-nuebel.de)",
   "license": "MIT",
